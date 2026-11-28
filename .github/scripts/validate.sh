@@ -91,7 +91,19 @@ while IFS= read -r -d '' plugin; do
     "Stateful LSTM.clap") filter=(--exclude "$REACTIVATING") ;;
   esac
   ${RUN[@]+"${RUN[@]}"} "$CLAP_VALIDATOR" validate --only-failed --hide-output ${filter[@]+"${filter[@]}"} "$plugin" > "$log" 2>&1
-  report "clap-validator $plugin" $? "$log"
+  status=$?
+  report "clap-validator $plugin" $status "$log"
+  # Windows: the stack of a crash, one test in-process under the SDK's debugger.
+  if [ "$status" -ne 0 ] && [ "$OS" = Windows ]; then
+    CDB=$(ls "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" 2>/dev/null | head -1)
+    if [ -n "$CDB" ]; then
+      echo "::group::crash stack: $plugin"
+      "$CDB" -g -G -lines -c ".symfix;.reload;kn 40;q" \
+        "$(cygpath -w "$CLAP_VALIDATOR")" validate --in-process -t '^state-invalid-random$' "$(cygpath -w "$plugin")" 2>&1 |
+        grep -vE '^(\*|Symbol search|Executable search|ModLoad|\(.*\): (Unknown|Break))' | tail -n 60
+      echo "::endgroup::"
+    fi
+  fi
 done < <(find "$BUILD" -name '*.clap' -prune -not -path '*/CMakeFiles/*' -print0)
 
 # VALIDATE_AU=0 skips auval (it installs into the user's Components folder: for CI runners).
