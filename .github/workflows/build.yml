@@ -1,11 +1,13 @@
 name: build
 
-# Every target of the default examples, validated (pluginval, clap-validator, auval) (the small effects: steerable-nafx, GuitarLSTM, the stateful
-# LSTM, Silero VAD) on each desktop platform: the JUCE plugins (VST3, AU, Standalone), the CLAP
-# plugins (CLAP, VST3, AUv2 through clap-wrapper), the standalone apps and the minimal-inference
-# programs, with the weights fetched by their catalogs. The RAVE, speech and hand examples stay off
-# (hundreds of MB to GB of weights each). The CI actions are tanh-lab/ci-actions', as in anira and
-# tanh-lib; this workflow is the examples' own, for the Linux system packages the targets need.
+# Every target of the default examples (the small effects: steerable-nafx, GuitarLSTM, the stateful
+# LSTM, Silero VAD) on each desktop platform, then validated: the JUCE plugins (VST3, AU,
+# Standalone), the CLAP plugins (CLAP, VST3, AUv2 through clap-wrapper), the standalone apps and the
+# minimal-inference programs, with the weights fetched by their catalogs; pluginval on every VST3,
+# clap-validator on every CLAP, auval on every AU (.github/scripts/validate.sh). The RAVE, speech
+# and hand examples stay off (hundreds of MB to GB of weights each). The CI actions are
+# tanh-lab/ci-actions', as in anira and tanh-lib; this workflow is the examples' own, for the Linux
+# system packages the targets need.
 
 on:
   push:
