@@ -47,16 +47,6 @@ chmod +x "$PLUGINVAL" "$CLAP_VALIDATOR" 2>/dev/null || true
 echo "pluginval: $PLUGINVAL"
 echo "clap-validator: $CLAP_VALIDATOR"
 
-# Windows: the plugins load anira's, tanh-lib's and the engines' DLLs from the build tree, which
-# Windows finds on PATH only (the plugins are not self-contained yet: on macOS and Linux an rpath
-# into the build tree finds them).
-if [ "$OS" = Windows ]; then
-  while IFS= read -r dir; do PATH="$dir:$PATH"; done < <(
-    find "$BUILD" -name '*.dll' -not -path '*/CMakeFiles/*' -not -path '*.vst3/*' -not -name '*.clap' \
-      -exec dirname {} \; | sort -u)
-  export PATH
-fi
-
 # Headless Linux: pluginval's JUCE needs a display even with the GUI tests off.
 RUN=()
 if [ "$OS" = Linux ]; then RUN=(xvfb-run -a); fi
@@ -91,19 +81,7 @@ while IFS= read -r -d '' plugin; do
     "Stateful LSTM.clap") filter=(--exclude "$REACTIVATING") ;;
   esac
   ${RUN[@]+"${RUN[@]}"} "$CLAP_VALIDATOR" validate --only-failed --hide-output ${filter[@]+"${filter[@]}"} "$plugin" > "$log" 2>&1
-  status=$?
-  report "clap-validator $plugin" $status "$log"
-  # Windows: the stack of a crash, one test in-process under the SDK's debugger.
-  if [ "$status" -ne 0 ] && [ "$OS" = Windows ]; then
-    CDB=$(ls "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" 2>/dev/null | head -1)
-    if [ -n "$CDB" ]; then
-      echo "::group::crash stack: $plugin"
-      "$CDB" -g -G -lines -c ".symfix;.reload;kn 40;q" \
-        "$(cygpath -w "$CLAP_VALIDATOR")" validate --in-process -t '^state-invalid-random$' "$(cygpath -w "$plugin")" 2>&1 |
-        grep -vE '^(\*|Symbol search|Executable search|ModLoad|\(.*\): (Unknown|Break))' | tail -n 60
-      echo "::endgroup::"
-    fi
-  fi
+  report "clap-validator $plugin" $? "$log"
 done < <(find "$BUILD" -name '*.clap' -prune -not -path '*/CMakeFiles/*' -print0)
 
 # VALIDATE_AU=0 skips auval (it installs into the user's Components folder: for CI runners).
