@@ -72,11 +72,7 @@ jobs:
         with:
           PRESET: ${{ matrix.preset }}
       # pluginval (strictness 5) on every VST3, clap-validator on every CLAP, auval on every AU.
-      # Not on Windows yet: the plugins load ONNX Runtime by name, and Windows finds its own older
-      # onnxruntime.dll in System32 first (1.17, which anira cannot use); they are to ship and load
-      # their own (the plugins are not self-contained on any platform yet).
       - name: validate the plugins
-        if: runner.os != 'Windows'
         shell: bash
         run: .github/scripts/validate.sh "${{ matrix.build_dir }}"
 

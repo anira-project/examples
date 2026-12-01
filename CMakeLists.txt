@@ -75,6 +75,12 @@ if(ANIRA_EXAMPLES_WITH_HANDS)
     set(ANIRA_MODELS_WITH_RAVE_DJEMBE ON)
     set(ANIRA_MODELS_WITH_RAVE_MAGNETIC_RESONATOR_PIANO ON)
 endif()
+# anira and its engines linked statically into every binary: a plugin carries no DLL or shared
+# library to find at load time (Windows would look for one in the host's folder and System32, which
+# has an older onnxruntime.dll of its own, never next to the plugin), and its symbols stay its own
+# (only anira_* are global in a static anira; a DLL or the plugin's export list shows none of them).
+# A static anira has no LibTorch (shared-only), nor ExecuTorch next to LiteRT (two XNNPACKs).
+set(BUILD_SHARED_LIBS OFF)
 # Core ML through the models' temporary engine (core::coreml_engine(), until anira has one), on
 # macOS (mobile not yet: its weights are compiled in, the Core ML packages with them).
 if(TANH_OPERATING_SYSTEM STREQUAL "macOS")
